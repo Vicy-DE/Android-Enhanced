@@ -1,0 +1,24 @@
+[submodule "grapheneos/platform_manifest"]
+	path = grapheneos/platform_manifest
+	url = https://github.com/GrapheneOS/platform_manifest.git
+[submodule "grapheneos/platform_frameworks_base"]
+	path = grapheneos/platform_frameworks_base
+	url = https://github.com/GrapheneOS/platform_frameworks_base.git
+[submodule "grapheneos/platform_packages_apps_Settings"]
+	path = grapheneos/platform_packages_apps_Settings
+	url = https://github.com/GrapheneOS/platform_packages_apps_Settings.git
+[submodule "grapheneos/platform_packages_apps_Updater"]
+	path = grapheneos/platform_packages_apps_Updater
+	url = https://github.com/GrapheneOS/platform_packages_apps_Updater.git
+[submodule "grapheneos/device_google_laguna-kernels_6.6"]
+	path = grapheneos/device_google_laguna-kernels_6.6
+	url = https://github.com/GrapheneOS/device_google_laguna-kernels_6.6.git
+[submodule "grapheneos/platform_system_sepolicy"]
+	path = grapheneos/platform_system_sepolicy
+	url = https://github.com/GrapheneOS/platform_system_sepolicy.git
+[submodule "lineageos/android_frameworks_base"]
+	path = lineageos/android_frameworks_base
+	url = https://github.com/LineageOS/android_frameworks_base.git
+[submodule "lineageos/android_packages_apps_Settings"]
+	path = lineageos/android_packages_apps_Settings
+	url = https://github.com/LineageOS/android_packages_apps_Settings.git
