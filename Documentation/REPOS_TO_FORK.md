@@ -42,12 +42,10 @@ GrapheneOS builds on AOSP with hardened security. To mod it, fork the GrapheneOS
 
 | Repo | Source | Required For |
 |------|--------|-------------|
-| `device_google_frankel` | `https://github.com/GrapheneOS/device_google_frankel` | Device tree — BoardConfig, sepolicy, init scripts. Needed for custom properties and SELinux policy for new features. |
-| `device_google_frankel-kernel` | `https://github.com/GrapheneOS/device_google_frankel-kernel` | Prebuilt kernel / kernel source. Needed if any feature requires kernel-level changes. |
-| `kernel_common` (or `kernel_google_tensor`) | `https://github.com/GrapheneOS/kernel_common` | Kernel source — only if kernel modifications are needed (unlikely for these features). |
+| `device_google_laguna-kernels_6.6` | `https://github.com/GrapheneOS/device_google_laguna-kernels_6.6` | Prebuilt kernel for all 10th-gen Pixels (Pixel 10 `frankel`, 10 Pro, 10 Pro XL, 10 Pro Fold). Kernel 6.6 LTS. |
 | `vendor_google_frankel` | Vendor blob extraction or GrapheneOS vendor repo | Proprietary blobs, firmware. Usually not modified but needed for builds. |
 
-> **Note:** Replace `frankel` with the actual Pixel 10 codename. Verify against GrapheneOS releases page.
+> **Note:** GrapheneOS does **not** have a separate `device_google_frankel` device tree repo. Device configuration is managed through the manifest and shared repos. The kernel prebuilts use the platform codename `laguna` (shared across the entire Pixel 10 series) with kernel version 6.6 LTS.
 
 ---
 
@@ -84,9 +82,11 @@ GrapheneOS builds on AOSP with hardened security. To mod it, fork the GrapheneOS
 |---------|-------------|
 | LineageOS battery indicator | `platform_frameworks_base`, `platform_packages_apps_Settings` |
 | Navigation bar hide option | `platform_frameworks_base`, `platform_packages_apps_Settings` |
-| Reset after X failed PINs | `platform_frameworks_base`, `platform_packages_apps_Settings`, `device_google_frankel` (sepolicy) |
-| Configurable boot animation | `platform_frameworks_base`, `platform_packages_apps_Settings`, `device_google_frankel` (sepolicy for file access) |
-| Source-building updater | `platform_packages_apps_Updater` (or new repo), `platform_packages_apps_Settings`, `device_google_frankel` (sepolicy) |
+| Reset after X failed PINs | `platform_frameworks_base`, `platform_packages_apps_Settings`, `platform_system_sepolicy` |
+| Configurable boot animation | `platform_frameworks_base`, `platform_packages_apps_Settings`, `platform_system_sepolicy` |
+| Source-building updater | `platform_packages_apps_Updater` (or new repo), `platform_packages_apps_Settings`, `platform_system_sepolicy` |
+| Configurable reset finger | `platform_frameworks_base`, `platform_packages_apps_Settings`, `platform_system_sepolicy` |
+| Magisk in kernel | `device_google_laguna-kernels_6.6`, `platform_packages_apps_Updater`, build system |
 
 ---
 
@@ -98,8 +98,8 @@ For all planned features, the **minimum repos to fork** are:
 2. **`platform_frameworks_base`** — core framework + SystemUI + bootanimation
 3. **`platform_packages_apps_Settings`** — settings UI for all features
 4. **`platform_packages_apps_Updater`** — updater app (or new repo)
-5. **`device_google_frankel`** — device tree + sepolicy overlays
-6. **`device_google_frankel-kernel`** — prebuilt kernel (for builds)
+5. **`device_google_laguna-kernels_6.6`** — prebuilt kernel for Pixel 10 series (kernel 6.6 LTS)
+6. **`platform_system_sepolicy`** — SELinux policy for new features
 
 All other repos can be synced directly from GrapheneOS upstream without forking.
 

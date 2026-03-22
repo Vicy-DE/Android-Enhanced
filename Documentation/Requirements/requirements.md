@@ -57,6 +57,28 @@
 
 ---
 
+## 6. Configurable Reset Finger — Security
+
+| Item | Detail |
+|---|---|
+| **Module / Component** | biometrics, lockscreen, settings, framework |
+| **Interface** | FingerprintManager, LockSettingsService, Settings UI |
+| **Platform** | Pixel 10 (all GrapheneOS devices with fingerprint sensor) |
+| **Requirements** | <ul><li>Allow the user to designate one or more enrolled fingerprints as "reset fingers" — fingerprints that trigger an immediate factory reset when used to unlock the device.</li><li>Add a Settings entry under Settings → Security → Fingerprint → Reset finger. After enrolling fingerprints normally, the user can mark any enrolled finger as a reset finger from this screen.</li><li>When a reset finger is scanned on the lock screen, the device performs a full factory reset via `RecoverySystem.rebootWipeUserData()` — wiping all user data, cache, and resetting to initial GrapheneOS state.</li><li>The reset must be indistinguishable from a normal unlock attempt to an observer — no additional UI prompts, warnings, or delays before the wipe begins.</li><li>The reset finger designation must be stored securely (e.g., in `LockSettingsStorage` or a TEE-backed keystore), not in a world-readable location.</li><li>A reset finger must not be usable as a normal unlock finger — scans of that finger always trigger the wipe, never a successful unlock.</li><li>The user must authenticate with their PIN/password/pattern (not a fingerprint) to add, remove, or view reset finger designations.</li><li>At least one non-reset fingerprint or a PIN/password/pattern must remain configured — the system must prevent the user from marking all enrolled fingerprints as reset fingers with no remaining unlock method.</li><li>The wipe event must be logged to the kernel log (dmesg) and persistent audit log before executing.</li><li>SELinux policy must allow the fingerprint HAL callback path to invoke the factory reset when a reset finger is matched.</li><li>Must not interfere with the standard Android fingerprint API (`BiometricPrompt`, `FingerprintManager`) used by third-party apps — reset fingers are only active on the lock screen.</li></ul> |
+
+---
+
+## 7. Magisk Included in Kernel — Root Access
+
+| Item | Detail |
+|---|---|
+| **Module / Component** | kernel, boot image, init |
+| **Interface** | Kernel modules / init patches, `su` binary, Magisk Manager |
+| **Platform** | Pixel 10 (all GrapheneOS devices) |
+| **Requirements** | <ul><li>Integrate Magisk into the kernel / boot image at build time so the device ships with root access available out of the box.</li><li>Magisk is patched into the `init` binary within the boot image (ramdisk) following the standard Magisk installation method — no runtime patching or unlocked-bootloader flashing required by the user.</li><li>The `su` binary is provided by Magisk and available in the default PATH for shell sessions.</li><li>Magisk Manager (or a bundled equivalent) is included as a pre-installed system app for managing root access grants, modules, and MagiskHide/Zygisk configuration.</li><li>Root access is **disabled by default** — the user must explicitly enable it via Magisk Manager. Apps do not receive root unless the user grants it per-app.</li><li>Magisk's SuperUser management must enforce user confirmation (toast/dialog) before granting `su` to any app, with configurable auto-deny timeout.</li><li>MagiskHide / Zygisk deny-list must be functional so the user can hide root from banking apps, SafetyNet/Play Integrity, etc.</li><li>The build system must automate the Magisk patching step: after building the boot image, the CI/build script runs `magiskboot` to patch the ramdisk before signing.</li><li>The Magisk version must be pinnable in the build configuration (e.g., `MAGISK_VERSION := 27.0` in a makefile or build config) so updates are deliberate.</li><li>**Warning:** This conflicts with GrapheneOS's verified boot (AVB) and security model. The boot image hash will differ from upstream GrapheneOS, breaking verified boot chain unless custom AVB keys are used. Document this trade-off and require custom AVB signing keys in the build.</li><li>SELinux must remain in enforcing mode. Magisk's SELinux patches (MagiskSU policy injection) must be applied at boot via `magiskpolicy` without switching to permissive mode globally.</li><li>OTA updates (Req 5) must re-apply the Magisk patch to new boot images automatically — the updater must call `magiskboot` after downloading and verifying the OTA, before flashing.</li></ul> |
+
+---
+
 ## Traceability Matrix
 
 | Req # | Feature | Depends On |
@@ -66,3 +88,5 @@
 | 3 | Reset After X Failed PIN Attempts | — |
 | 4 | Configurable Custom Boot Animation | — |
 | 5 | Source-Building Updater App | — |
+| 6 | Configurable Reset Finger | — |
+| 7 | Magisk Included in Kernel | 5 (OTA re-patching) |
