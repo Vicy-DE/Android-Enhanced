@@ -1,7 +1,7 @@
 # Build Scripts Reference — GrapheneOS Mod
 
 **Created:** 2026-03-22
-**Target device:** Pixel 10 (codename: `frankel`, platform: `laguna`)
+**Target devices:** Pixel 10 (`frankel`), Motorola Edge 30 (`dubai`)
 
 ---
 
@@ -398,6 +398,194 @@ generate-keys.sh (standalone, run once)
 ├── openssl genrsa + pkcs8 (release keys)
 └── openssl genrsa + avbtool (AVB key)
 
+generate-extra-keys.sh (standalone, run once)
+├── openssl genrsa + pkcs8 (gmscompat_lib, nfc)
+└── ssh-keygen (ed25519 for factory image signing)
+```
+
+---
+
+## Device Scripts (`scripts/`)
+
+### `scripts/setup-dubai.sh`
+
+**Purpose:** Automate LineageOS device tree setup for the Motorola Edge 30 (dubai).
+
+| Item | Value |
+|------|-------|
+| Language | Bash |
+| Must run inside | AOSP source tree root |
+| Dependencies | `git` |
+
+**Steps:**
+1. Clone `android_device_motorola_dubai` → `device/motorola/dubai/`
+2. Clone `android_device_motorola_sm7325-common` → `device/motorola/sm7325-common/`
+3. Clone `android_kernel_motorola_sm7325` → `kernel/motorola/sm7325/`
+4. Clone `android_hardware_motorola` → `hardware/motorola/`
+5. Adapt `AndroidProducts.mk` — rename `lineage_dubai` to `dubai`
+6. Create `dubai.mk` product definition (AOSP-compatible)
+7. Set up `vendor/motorola/dubai/` skeleton
+
+**Branch:** `lineage-23.2` (LineageOS, Android 16)
+
+**Usage:**
+```bash
+cd ~/grapheneos
+./scripts/setup-dubai.sh
+```
+
+---
+
+### `scripts/build-dubai.sh`
+
+**Purpose:** Build orchestrator for the Motorola Edge 30 (dubai).
+
+| Item | Value |
+|------|-------|
+| Language | Bash |
+| Environment | `KEYS_DIR` (optional, for signing) |
+| Options | `--clean`, `--module <name>`, `--variant <user\|userdebug\|eng>`, `--magisk`, `--sign`, `--jobs N`, `--skip-sync` |
+
+**Pipeline (7 steps):**
+```
+Step 1: repo sync (unless --skip-sync)
+Step 2: Clean build (if --clean)
+Step 3: source build/envsetup.sh
+Step 4: lunch dubai-$VARIANT
+Step 5: m target-files-package -j$JOBS (or module build)
+Step 6: Magisk integration (if --magisk)
+Step 7: Sign build (if --sign)
+```
+
+**Usage:**
+```bash
+./scripts/build-dubai.sh --clean --magisk --sign
+KEYS_DIR=~/keys/dubai ./scripts/build-dubai.sh --variant user --sign
+./scripts/build-dubai.sh --module SystemUI --skip-sync
+```
+
+---
+
+### `scripts/flash-dubai.sh`
+
+**Purpose:** Flash custom ROM to the Motorola Edge 30 via fastboot.
+
+| Item | Value |
+|------|-------|
+| Language | Bash |
+| Dependencies | `fastboot`, `adb` (for OTA sideload) |
+| Modes | `--full`, `--boot-only`, `--ota <file>`, `--wipe` |
+| Options | `--serial <serial>` (for multi-device) |
+
+**Flash partitions (full mode):**
+| Partition | Image |
+|-----------|-------|
+| boot_a/b | `boot.img` |
+| vendor_boot_a/b | `vendor_boot.img` |
+| dtbo_a/b | `dtbo.img` |
+| vbmeta_a/b | `vbmeta.img` |
+| super | `super.img` (or individual system/vendor/product/system_ext/odm) |
+
+**Usage:**
+```bash
+./scripts/flash-dubai.sh --full
+./scripts/flash-dubai.sh --boot-only
+./scripts/flash-dubai.sh --ota out/dist/signed-ota.zip
+./scripts/flash-dubai.sh --full --wipe --serial XXXX
+```
+
+---
+
+### `scripts/debug-setup.sh`
+
+**Purpose:** Configure device debugging environment over ADB.
+
+| Item | Value |
+|------|-------|
+| Language | Bash |
+| Dependencies | `adb` |
+| Targets | `userdebug` and `eng` builds |
+
+**Configures:**
+- ADB root access (userdebug/eng only)
+- Stay-awake while charging
+- 16 MB logcat buffer
+- Verbose logging for custom components (Updater, BuildServerClient, RepoConfig, SystemUI)
+- Port forwarding (tcp:5039 → debugger)
+- Device info dump
+
+**Usage:**
+```bash
+./scripts/debug-setup.sh
+```
+
+---
+
+### `scripts/test-smoke.sh`
+
+**Purpose:** Post-flash smoke test suite.
+
+| Item | Value |
+|------|-------|
+| Language | Bash |
+| Dependencies | `adb` |
+| Output | PASS/WARN/FAIL summary with exit code |
+
+**Checks:** Boot completion, SELinux enforcing, key services (SurfaceFlinger, system_server, zygote64, audioserver, cameraserver), tombstones, ANR traces, verified boot state, Magisk, custom apps.
+
+**Usage:**
+```bash
+./scripts/test-smoke.sh
+```
+
+---
+
+### `scripts/capture-logs.sh`
+
+**Purpose:** Capture comprehensive logs from device.
+
+| Item | Value |
+|------|-------|
+| Language | Bash |
+| Dependencies | `adb` |
+| Options | `--bugreport` |
+
+**Captures:** Logcat (all buffers), kernel dmesg, system properties, SELinux denials, tombstones, ANR traces, build info, optional bugreport ZIP.
+
+**Usage:**
+```bash
+./scripts/capture-logs.sh
+./scripts/capture-logs.sh --bugreport
+```
+
+---
+
+## Updated Script Dependency Graph
+
+```
+full-build.sh (Pixel 10)        build-dubai.sh (Edge 30)
+├── repo sync                    ├── repo sync
+├── envsetup + lunch frankel     ├── envsetup + lunch dubai
+├── m dist                       ├── m target-files-package
+├── build-magisk.sh              ├── build-magisk.sh (optional)
+└── sign-build.sh                └── sign-build.sh (optional)
+
+setup-dubai.sh (run once)
+├── git clone device trees (LineageOS)
+├── git clone kernel (sm7325)
+└── adapt makefiles (lineage_dubai → dubai)
+
+flash-dubai.sh
+├── fastboot flash (boot, vendor_boot, dtbo, vbmeta, super)
+└── adb sideload (OTA mode)
+
+debug-setup.sh → test-smoke.sh → capture-logs.sh
+  (configure)      (verify)        (collect)
+
+generate-keys.sh + generate-extra-keys.sh (standalone)
+├── openssl (11 release keys + AVB)
+└── ssh-keygen (ed25519 SSH key)
+```
 docker-build.sh → docker build
 docker-run.sh → docker run (delegates to any of the above)
 ```

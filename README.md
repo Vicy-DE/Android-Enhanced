@@ -1,6 +1,6 @@
-# GrapheneOS Pixel 10 Mod
+# GrapheneOS Custom ROM
 
-Custom GrapheneOS build for Google Pixel 10 (`frankel`) with additional features ported from LineageOS and new security/usability enhancements.
+Custom GrapheneOS build for **Google Pixel 10** (`frankel`) and **Motorola Edge 30** (`dubai`) with additional features ported from LineageOS and new security/usability enhancements.
 
 ---
 
@@ -18,6 +18,7 @@ Custom GrapheneOS build for Google Pixel 10 (`frankel`) with additional features
 | 8 | Remove Info app and Auditor | Cleanup |
 | 9 | Updater Git integration (source retrieval) | Trust |
 | 10 | Configurable repository list | Trust |
+| 11 | Motorola Edge 30 (dubai) device port | Device Support |
 
 ---
 
@@ -51,9 +52,17 @@ Custom GrapheneOS build for Google Pixel 10 (`frankel`) with additional features
 │   └── android_packages_apps_Settings/   # Settings (for diffing/porting)
 ├── tools/                           # Build tools (signing, Magisk, keys)
 │   ├── generate-keys.sh             #   Generate AVB + release signing keys
+│   ├── generate-extra-keys.sh       #   Generate additional keys (nfc, gmscompat)
 │   ├── sign-build.sh                #   Sign build with custom AVB keys
 │   ├── build-magisk.sh              #   Compile Magisk into kernel image
 │   └── full-build.sh                #   Full pipeline: build → Magisk → sign
+├── scripts/                         # Device interaction & testing scripts
+│   ├── setup-dubai.sh               #   Clone & adapt LineageOS device tree
+│   ├── build-dubai.sh               #   Build orchestrator for Edge 30
+│   ├── flash-dubai.sh               #   Flash to device via fastboot/OTA
+│   ├── debug-setup.sh               #   Configure ADB/logcat debugging
+│   ├── test-smoke.sh                #   Post-flash smoke tests
+│   └── capture-logs.sh              #   Capture logcat/dmesg/bugreport
 ├── updater/                         # Custom updater app (subrepo)
 │   ├── src/.../BuildServerClient.java  # Build server API client
 │   └── src/.../RepoConfig.java      #   Configurable repository list model
@@ -112,15 +121,17 @@ See [Documentation/BUILD_GUIDE.md](Documentation/BUILD_GUIDE.md) for the complet
 
 ---
 
-## Target Device
+## Target Devices
 
-| Property | Value |
-|----------|-------|
-| Device | Google Pixel 10 |
-| Codename | `frankel` |
-| Platform | `laguna` (shared by Pixel 10 series) |
-| Kernel | 6.6 LTS |
-| SoC | Google Tensor G6 |
+| Property | Pixel 10 | Edge 30 |
+|----------|----------|--------|
+| Device | Google Pixel 10 | Motorola Edge 30 |
+| Codename | `frankel` | `dubai` |
+| Platform | `laguna` | `sm7325` |
+| Kernel | 6.6 LTS | 5.4 |
+| SoC | Google Tensor G6 | Qualcomm Snapdragon 778G+ |
+| Source | GrapheneOS upstream | LineageOS port |
+| Model | — | XT2203-1 |
 
 ---
 
@@ -133,7 +144,9 @@ See [Documentation/BUILD_GUIDE.md](Documentation/BUILD_GUIDE.md) for the complet
 | [REPOS_TO_FORK.md](Documentation/REPOS_TO_FORK.md) | Repository fork plan |
 | [LINEAGEOS_CHANGES.md](Documentation/LINEAGEOS_CHANGES.md) | LineageOS code analysis |
 | [BUILD_SCRIPTS.md](Documentation/BUILD_SCRIPTS.md) | Detailed build scripts reference |
+| [DEVICE_TREE.md](Documentation/DEVICE_TREE.md) | Edge 30 (dubai) device tree reference |
 | [UPDATER_DEV_GUIDE.md](Documentation/UPDATER_DEV_GUIDE.md) | Updater app development guide |
+| [dubai-device-port.md](Documentation/ToDo/dubai-device-port.md) | Edge 30 port task checklist |
 
 ---
 

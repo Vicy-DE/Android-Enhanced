@@ -2,7 +2,7 @@
 
 **Created:** 2026-03-22
 **Host:** Windows 11 + WSL 2 (Debian Trixie)
-**Target device:** Pixel 10 (codename: `frankel`)
+**Target device:** Pixel 10 (`frankel`), Motorola Edge 30 (`dubai`)
 
 ---
 
@@ -342,7 +342,7 @@ docker build -t grapheneos-build:latest /mnt/c/Users/<USER>/Documents/Android/do
 mkdir -p ~/grapheneos
 docker run --rm -it -v ~/grapheneos:/src --network host grapheneos-build:latest
 
-# Full build
+# Full build (Pixel 10)
 GRAPHENEOS_SRC=~/grapheneos ./docker/docker-run.sh build
 
 # Module build
@@ -351,3 +351,120 @@ GRAPHENEOS_SRC=~/grapheneos ./docker/docker-run.sh module SystemUI
 # Interactive shell
 GRAPHENEOS_SRC=~/grapheneos ./docker/docker-run.sh
 ```
+
+---
+
+## Building for Motorola Edge 30 (dubai)
+
+The Edge 30 port uses LineageOS device sources adapted for AOSP/GrapheneOS. The full workflow is automated via dedicated scripts in `scripts/`.
+
+### Step A — Generate Signing Keys (dubai)
+
+```bash
+# Generate standard release + AVB keys
+./tools/generate-keys.sh ~/keys/dubai
+
+# Generate additional keys (gmscompat_lib, nfc, SSH)
+./tools/generate-extra-keys.sh ~/keys/dubai
+```
+
+Full key inventory (11 keys): `releasekey`, `platform`, `shared`, `media`, `networkstack`, `sdk_sandbox`, `bluetooth`, `gmscompat_lib`, `nfc` (each `.pk8` + `.x509.pem`), `avb.pem`, `id_ed25519`.
+
+### Step B — Set Up Device Tree
+
+After the GrapheneOS source tree is synced, run the setup script to clone and adapt LineageOS device trees:
+
+```bash
+cd ~/grapheneos
+./scripts/setup-dubai.sh
+```
+
+This clones from LineageOS (`lineage-23.2` branch):
+- `device/motorola/dubai/` — device tree
+- `device/motorola/sm7325-common/` — shared SoC device tree
+- `kernel/motorola/sm7325/` — kernel 5.4 source
+- `hardware/motorola/` — HAL implementations
+
+And adapts makefiles: renames `lineage_dubai` target to `dubai`, removes LineageOS SDK dependencies.
+
+### Step C — Extract Vendor Blobs
+
+Vendor blobs must be extracted from a running LineageOS install or installable ZIP:
+
+```bash
+# From a connected device running LineageOS
+cd device/motorola/dubai
+./extract-files.sh
+
+# Or from a LineageOS ZIP
+./extract-files.sh ~/lineageos-23.2-dubai.zip
+```
+
+Blobs go into `vendor/motorola/dubai/` and `vendor/motorola/sm7325-common/`.
+
+### Step D — Build
+
+```bash
+# Full clean build with Magisk + signing
+KEYS_DIR=~/keys/dubai ./scripts/build-dubai.sh --clean --magisk --sign
+
+# Incremental build (faster)
+./scripts/build-dubai.sh --skip-sync
+
+# Module-only build
+./scripts/build-dubai.sh --module SystemUI --skip-sync
+
+# Release variant
+KEYS_DIR=~/keys/dubai ./scripts/build-dubai.sh --variant user --sign
+```
+
+### Build Targets (dubai)
+
+| Target | Use Case |
+|--------|----------|
+| `dubai-userdebug` | Development (default) |
+| `dubai-user` | Release build |
+| `dubai-eng` | Engineering / debug |
+
+### Build Outputs (dubai)
+
+| Artifact | Path |
+|----------|------|
+| Boot image | `out/target/product/dubai/boot.img` |
+| Vendor boot | `out/target/product/dubai/vendor_boot.img` |
+| DTBO | `out/target/product/dubai/dtbo.img` |
+| Super image | `out/target/product/dubai/super.img` |
+| vbmeta | `out/target/product/dubai/vbmeta.img` |
+| Target files | `out/dist/*-target_files-*.zip` |
+
+### Step E — Flash
+
+```bash
+# Full flash (all partitions)
+./scripts/flash-dubai.sh --full
+
+# Boot image only (kernel/Magisk changes)
+./scripts/flash-dubai.sh --boot-only
+
+# OTA sideload
+./scripts/flash-dubai.sh --ota out/dist/signed-ota.zip
+
+# Wipe + flash (first-time flash)
+./scripts/flash-dubai.sh --full --wipe
+```
+
+### Step F — Debug & Verify
+
+```bash
+# Configure debugging environment
+./scripts/debug-setup.sh
+
+# Run post-flash smoke tests
+./scripts/test-smoke.sh
+
+# Capture logs for analysis
+./scripts/capture-logs.sh
+./scripts/capture-logs.sh --bugreport
+```
+
+See [DEVICE_TREE.md](DEVICE_TREE.md) for the complete device reference and [dubai-device-port.md](ToDo/dubai-device-port.md) for the task checklist.
